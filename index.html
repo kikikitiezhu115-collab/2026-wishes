@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>抽取专属于你的新年祝福</title>
+    <style>
+        /* --- 全局样式 --- */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: radial-gradient(circle at bottom, #2c0000, #0f0f15);
+            color: #fff;
+        }
+
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            letter-spacing: 2px;
+            line-height: 1.4;
+        }
+
+        /* --- 签筒样式 --- */
+        .stick-box {
+            width: 120px;
+            height: 200px;
+            background: linear-gradient(135deg, #8B0000, #500000);
+            border: 4px solid #ffd700;
+            border-radius: 10px;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            margin-bottom: 40px;
+        }
+
+        .stick-box::before {
+            content: "福";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 60px;
+            font-weight: bold;
+            color: #ffd700;
+            font-family: 'Kaiti', serif;
+            opacity: 0.8;
+            pointer-events: none;
+        }
+
+        .sticks-top {
+            position: absolute;
+            top: -20px;
+            width: 80%;
+            height: 30px;
+            background: transparent;
+            display: flex;
+            justify-content: space-around;
+        }
+        .stick-visual {
+            width: 8px;
+            height: 40px;
+            background: #d4a05f;
+            border-radius: 4px;
+        }
+
+        /* --- 按钮样式 --- */
+        .btn-shake {
+            background: linear-gradient(to right, #ffd700, #fdb931);
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            color: #500000;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+            transition: transform 0.2s, box-shadow 0.2s;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-shake:active {
+            transform: scale(0.95);
+        }
+        
+        .btn-shake:disabled {
+            filter: grayscale(0.5);
+            cursor: not-allowed;
+        }
+
+        /* --- 摇动动画 --- */
+        @keyframes shake-hard {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            10% { transform: translate(-5px, -5px) rotate(-5deg); }
+            20% { transform: translate(5px, 5px) rotate(5deg); }
+            30% { transform: translate(-5px, 5px) rotate(-5deg); }
+            40% { transform: translate(5px, -5px) rotate(5deg); }
+            50% { transform: translate(-5px, -5px) rotate(-5deg); }
+            60% { transform: translate(5px, 5px) rotate(5deg); }
+            70% { transform: translate(-5px, 5px) rotate(-5deg); }
+            80% { transform: translate(5px, -5px) rotate(5deg); }
+            90% { transform: translate(0, 0) rotate(0); }
+            100% { transform: translate(0, 0) rotate(0); }
+        }
+
+        .shaking {
+            animation: shake-hard 0.8s ease-in-out infinite;
+        }
+
+        /* --- 祝福卡片弹窗 --- */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
+            backdrop-filter: blur(5px);
+        }
+
+        .overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .card {
+            background: #fffdf5;
+            width: 80%;
+            max-width: 320px;
+            padding: 30px 25px;
+            border-radius: 15px;
+            text-align: center;
+            color: #8B0000;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.3);
+            transform: scale(0.8);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid #ffd700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .overlay.show .card {
+            transform: scale(1);
+        }
+
+        .card-title {
+            font-size: 1.6rem;
+            margin-bottom: 15px;
+            font-weight: bold;
+            color: #c41e3a;
+            border-bottom: 2px solid #f3e5ab;
+            padding-bottom: 10px;
+            width: 100%;
+        }
+
+        .card-content {
+            font-size: 1.05rem;
+            line-height: 1.7;
+            margin-bottom: 25px;
+            font-weight: 500;
+            color: #555;
+            text-align: justify;
+        }
+        
+        /* 动态安抚语样式 */
+        .comfort-msg {
+            font-size: 0.95rem;
+            color: #999;
+            margin-bottom: 20px;
+            font-style: italic;
+            border-top: 1px dashed #ddd;
+            padding-top: 15px;
+            width: 100%;
+            line-height: 1.5;
+        }
+        
+        .comfort-msg span {
+            color: #d4a05f; /* 金色高亮 */
+            font-weight: bold;
+            font-style: normal;
+        }
+
+        .close-btn {
+            background: #8B0000;
+            border: none;
+            color: #ffd700;
+            padding: 10px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(139, 0, 0, 0.3);
+            transition: all 0.2s;
+        }
+        
+        .close-btn:active {
+            transform: scale(0.95);
+        }
+
+        .falling-stick {
+            position: absolute;
+            width: 12px;
+            height: 160px;
+            background: linear-gradient(to right, #d4a05f, #e6c288);
+            border-radius: 4px;
+            z-index: 5;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: none;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.3);
+        }
+        
+        .falling-stick::after {
+            content: "福";
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #8B0000;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas"></canvas>
+
+    <div class="container">
+        <h1>✨ 抽取专属于你的<br>2026新年祝福 ✨</h1>
+        
+        <div class="stick-box" id="stickBox">
+            <div class="sticks-top">
+                <div class="stick-visual"></div>
+                <div class="stick-visual"></div>
+                <div class="stick-visual"></div>
+                <div class="stick-visual"></div>
+            </div>
+            <div class="falling-stick" id="fallingStick"></div>
+        </div>
+
+        <button class="btn-shake" id="shakeBtn" onclick="startRitual()">摇一摇</button>
+    </div>
+
+    <div class="overlay" id="resultOverlay">
+        <div class="card">
+            <div class="card-title" id="cardTitle"></div>
+            <div class="card-content" id="cardContent"></div>
+            
+            <div class="comfort-msg" id="comfortMsg"></div>
+            
+            <button class="close-btn" onclick="closeOverlay()">收下祝福</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 烟花逻辑 (保持不变) ---
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+        let w, h, particles = [];
+
+        function resize() {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resize);
+        resize();
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 4 + 1;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.02 + 0.01;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.05; 
+                this.alpha -= this.decay;
+            }
+            draw() {
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function createFirework() {
+            const x = Math.random() * w;
+            const y = Math.random() * (h * 0.6); 
+            const colors = ['#ff0040', '#ffff00', '#00ff00', '#00ffff', '#ff00ff', '#ffd700'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            for(let i=0; i<30; i++) particles.push(new Particle(x, y, color));
+        }
+
+        function loop() {
+            requestAnimationFrame(loop);
+            ctx.globalAlpha = 0.2; 
+            ctx.fillStyle = "rgba(0, 0, 0, 0.1)"; 
+            ctx.fillRect(0, 0, w, h);
+            if(Math.random() < 0.04) createFirework(); 
+            for(let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if(particles[i].alpha <= 0) particles.splice(i, 1);
+            }
+        }
+        loop();
+
+        // --- 2. 祝福语数据库 (新增 comfort 字段) ---
+        // 这里的 comfort 内容是 HTML，可以使用 <br> 和 <span>
+        const blessings = [
+            // 自我接纳与松弛
+            { 
+                title: "【松弛之签】", 
+                content: "新的一年，愿你允许一切发生。不要总是试图掌控风的方向，不妨试试调整自己的帆。慢一点，也没关系，你已经做得很好了。",
+                comfort: "亲爱的，<span>紧绷了很久吧</span><br>允许自己停下来，休息不是偷懒" 
+            },
+            { 
+                title: "【光芒之签】", 
+                content: "不必借光而行，你本就是星辰。停止向外寻找认可，试着做自己最忠实的观众。你本身，就值得被爱。",
+                comfort: "亲爱的，<span>总是照亮别人</span><br>这次，请先温暖你自己" 
+            },
+            { 
+                title: "【自在之签】", 
+                content: "愿你拥有「被讨厌的勇气」。生活是自己的，与他人无关。2025年，把讨好别人的时间，统统拿来取悦自己。",
+                comfort: "亲爱的，<span>委屈求全辛苦了</span><br>以后的人生，只为你自己而活" 
+            },
+            
+            // 治愈与安抚
+            { 
+                title: "【温柔之签】", 
+                content: "万物皆有裂痕，那是光照进来的地方。接纳自己的不完美，那些你以为的缺点，或许正是你的可爱之处。",
+                comfort: "亲爱的，<span>偷偷哭过也没关系</span><br>你的脆弱，其实是另一种勇敢" 
+            },
+            { 
+                title: "【归零之签】", 
+                content: "清空内心的垃圾，才能装下新的运气。那些让你难过的事，都留给昨天吧。今天起，你是一张全新的白纸。",
+                comfort: "亲爱的，<span>背负了太多重量</span><br>该卸下重担，轻装上阵了" 
+            },
+            { 
+                title: "【抱抱之签】", 
+                content: "不用时刻都坚强，累了就停下来歇歇。允许自己脆弱，允许自己流泪，然后擦干眼泪，继续做一个很酷的人。",
+                comfort: "亲爱的，<span>我知道你很累</span><br>隔着屏幕，想给你一个大大的拥抱" 
+            },
+
+            // 勇气与未来
+            { 
+                title: "【勇气之签】", 
+                content: "凡是过往，皆为序章。勇敢地翻篇吧，你永远比自己想象中更强大。前路漫漫，亦灿灿。",
+                comfort: "亲爱的，<span>这一路不容易</span><br>谢谢你，一直没有放弃" 
+            },
+            { 
+                title: "【逢时之签】", 
+                content: "所有惊喜，都源于长久的伏笔。别急，你想要的都在路上。花开有时，你并没有迟到，只是在积蓄力量。",
+                comfort: "亲爱的，<span>你已经做得很好了</span><br>时光不会辜负每一个赶路人" 
+            },
+            { 
+                title: "【破局之签】", 
+                content: "去尝试那些你不敢做的事，去见那些你想见的人。打破限制你的条条框框，人生是旷野，不是轨道。",
+                comfort: "亲爱的，<span>别被焦虑困住</span><br>往前走，路自然会打开" 
+            },
+
+            // 生活与小确幸
+            { 
+                title: "【平安之签】", 
+                content: "不求大富大贵，但求内心安宁。愿你的厨房有烟火，客厅有笑容，卧室有好梦，心中有爱人。",
+                comfort: "亲爱的，<span>外面的世界很吵</span><br>愿你内心，有个安静的角落" 
+            },
+            { 
+                title: "【暴富之签】", 
+                content: "搞钱不是目的，自由才是。愿你在新的一年里，既有赚钱的能力，也有花钱的底气，更有不为钱发愁的运气。",
+                comfort: "亲爱的，<span>奔波劳碌辛苦了</span><br>对自己好点，别舍不得花钱" 
+            },
+            { 
+                title: "【恰好之签】", 
+                content: "愿所有的好运都不期而遇，愿所有的美好都如约而至。不多不少，刚好是你喜欢的样子。",
+                comfort: "亲爱的，<span>不必焦虑未来</span><br>当下的你，就是最好的你" 
+            },
+            
+            // 关系与界限
+            { 
+                title: "【清醒之签】", 
+                content: "圈子虽小，干净就好。不必把太多人请进生命里。新的一年，愿你身边都是同频的人，相处不累，久处不厌。",
+                comfort: "亲爱的，<span>不必强融圈子</span><br>懂你的人，自然会向你靠近" 
+            },
+            { 
+                title: "【桃花之签】", 
+                content: "最好的爱，是让你变成更好的自己。愿你遇到一个人，看穿你的逞强，保护你的脆弱，让你做回小孩子。",
+                comfort: "亲爱的，<span>等待爱的时间里</span><br>请先好好，深爱自己" 
+            },
+            
+            // 压轴祝福
+            { 
+                title: "【上上签】", 
+                content: "大吉大利，百无禁忌！之前所有的遗憾，都是为了成全2025年的惊喜。准备好，好运要开始轰炸你了！",
+                comfort: "亲爱的，<span>坏运气都耗尽啦</span><br>准备好，迎接触底反弹" 
+            },
+            { 
+                title: "【天选之签】", 
+                content: "没有什么能阻挡你了。你的直觉是准的，你的选择是对的，你的未来是亮的。相信自己，这就够了。",
+                comfort: "亲爱的，<span>相信你的直觉</span><br>你比你想象中，更有智慧" 
+            }
+        ];
+
+        // --- 3. 交互逻辑 ---
+        const stickBox = document.getElementById('stickBox');
+        const overlay = document.getElementById('resultOverlay');
+        const cardTitle = document.getElementById('cardTitle');
+        const cardContent = document.getElementById('cardContent');
+        const comfortMsg = document.getElementById('comfortMsg'); // 获取新元素
+        const fallingStick = document.getElementById('fallingStick');
+        const shakeBtn = document.getElementById('shakeBtn');
+        let isShaking = false;
+
+        function startRitual() {
+            if (isShaking) return;
+            
+            if (navigator.vibrate) navigator.vibrate(50);
+            
+            isShaking = true;
+            shakeBtn.disabled = true;
+            shakeBtn.innerText = "祈福中...";
+
+            stickBox.classList.add('shaking');
+
+            setTimeout(() => {
+                stickBox.classList.remove('shaking');
+                if (navigator.vibrate) navigator.vibrate([100, 50, 100]); 
+                
+                fallingStick.style.display = 'block';
+                fallingStick.style.top = '50%';
+                
+                requestAnimationFrame(() => {
+                    fallingStick.style.transition = 'top 0.4s ease-in';
+                    fallingStick.style.top = '150%'; 
+                    
+                    setTimeout(() => {
+                        showResult();
+                        fallingStick.style.display = 'none'; 
+                        fallingStick.style.transition = 'none';
+                        shakeBtn.innerText = "再摇一次";
+                        shakeBtn.disabled = false;
+                        isShaking = false;
+                    }, 400);
+                });
+
+            }, 1800);
+        }
+
+        function showResult() {
+            // 随机抽取
+            const index = Math.floor(Math.random() * blessings.length);
+            const luckyData = blessings[index];
+
+            cardTitle.innerText = luckyData.title;
+            cardContent.innerText = luckyData.content;
+            // 动态插入安抚语 (使用 innerHTML 因为包含了 <span> 和 <br>)
+            comfortMsg.innerHTML = luckyData.comfort;
+            
+            overlay.classList.add('show');
+            
+            for(let i=0; i<8; i++) {
+                setTimeout(createFirework, i*150);
+            }
+        }
+
+        function closeOverlay() {
+            overlay.classList.remove('show');
+        }
+    </script>
+</body>
+</html>
